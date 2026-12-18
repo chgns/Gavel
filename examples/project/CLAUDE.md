@@ -1,0 +1,3 @@
+# Formatting
+
+- Keep lines under 100 characters.

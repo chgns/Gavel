@@ -1,0 +1,100 @@
+# Gavel
+
+Gavel compares Markdown instructions across files. Run `scan` for a read-only report or `review` to work through the results in your terminal. Both run offline.
+
+## Try it locally
+
+Use Node.js 24 or later. Run these commands from the repository root.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+node dist/cli.js scan examples/project
+```
+
+The example forbids tabs in `AGENTS.md` and limits line length in `CLAUDE.md`. These rules work together, so the scan reports no matches.
+
+```text
+Files scanned: 2 | Candidates: 0 | Groups: 0
+```
+
+To try a contradiction, copy `examples/project` to a temporary directory. Add a new line with `- Always use tabs.` to the copy of `CLAUDE.md`. Run `gavel scan` in that directory after installing Gavel below.
+
+## Use Gavel from any project
+
+After building, package the local checkout and install the archive. The package is unpublished.
+
+```sh
+npm pack
+npm install --global ./chgns-gavel-0.1.0-alpha.1.tgz
+```
+
+Open a terminal in the project you want to check. Run `gavel scan` for a report or `gavel review` for interactive decisions. If PowerShell blocks npm scripts, use `npm.cmd` and `gavel.cmd`. Rebuild and reinstall after updating the source.
+
+## Watch a project
+
+```sh
+gavel watch --exclude-synced --bell
+```
+
+Gavel prints a baseline, then checks every two seconds while the terminal is open. After a change settles, it reports new or cleared matches with paths and line numbers. A cleared match may mean a file disappeared or you marked the pair intentional. Unchanged matches stay quiet. The optional bell depends on terminal settings.
+
+Watch mode reads instructions without changing them. It omits instruction text from alerts and skips pairs you kept during review in this working directory. If a scan fails, Gavel retries and retains the previous results. Use Ctrl+C to stop. Run `gavel review --exclude-synced` in a second terminal to resolve findings while monitoring continues. The alias `gavel monitor` accepts the same options.
+
+## Use Gavel in Claude Code or Codex
+
+Run `gavel install-skills both` once for the current user, or replace `both` with `claude` or `codex`. This installs two Markdown skills per tool. Existing files are left alone. Start a new session in your project.
+
+| Task | Claude Code | Codex |
+| --- | --- | --- |
+| Scan instructions | `/gavel` | `$gavel` |
+| Discuss one finding at a time | `/gavel-review` | `$gavel-review` |
+
+You can also ask your agent to run Gavel in the current project. The skills skip synced skills by default. They read the JSON report, so matching text and file paths enter the agent's context. Use a local terminal for private material. Chat decisions stay in the conversation. Use the terminal review command to apply edits or remember decisions.
+
+## Choose what to scan
+
+Pass files or directories to limit the scan. Gavel looks for Markdown files inside directories. Add `--json` for structured output.
+
+```sh
+node dist/cli.js scan examples/project --json
+```
+
+With no paths, Gavel checks the current directory for `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md`. It also reads `CLAUDE.md`, skill definitions, rules, and commands under the project's `.claude` folder and your Claude configuration directory. The user directory defaults to `~/.claude` and respects `CLAUDE_CONFIG_DIR`.
+
+Default discovery also checks parent directories for `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md` and `.claude/rules`. It stops before the home directory or filesystem root. It can cross repository boundaries.
+
+Use `--no-parents` for the current directory and user settings, or `--project-only` to leave out user settings. Both flags work with automatic discovery. Add `--exclude-synced` to skip folders under `skills/synced`. Gavel groups matches by type and file pair. Use `scan --expand` for every match. JSON includes the full list.
+
+Scan output includes instruction text. JSON also includes absolute paths, recommendations and a match label. Exact and normalized matches describe text comparisons. Similar wording and heuristic trigger overlap need closer inspection. These labels don't measure the probability of a conflict. Check output before sharing it.
+
+## Review matches
+
+Run `gavel review` in the temporary directory with the conflicting rules. On Windows you can use `gavel.cmd review`. Quit before confirming a deletion to leave the files unchanged.
+
+Gavel shows totals, both locations and a suggestion. Enter a letter and press Enter.
+
+- **e** expands a group for individual review.
+- **a** keeps A and proposes deleting B. **b** does the reverse. Check the path and line before answering **y**. Each approved deletion takes effect immediately and triggers a rescan of the same files.
+- **k** remembers an intentional match. A group requires confirmation. Review asks again when the instruction text changes. Read-only scans still report the match.
+- **s** skips the current item or group for this run. **q** ends review. Previous decisions remain in effect.
+
+Deletion is available only for simple, standalone rule lines. Synced files, skill metadata and complex Markdown require manual review. Check inherited paths carefully because edits there may affect other projects.
+
+Run `gavel undo` from the same working directory to restore the last edit. Repeat for earlier edits. Gavel checks for changes before writing and refuses to restore over subsequent changes. Decision hashes and backups live in `~/.gavel/workspaces`, grouped by working directory. Backups contain the original and edited file contents. Keep that directory private.
+
+## How to read a match
+
+- **Contradiction** flags opposite instructions with the same wording after common directive words are removed.
+- **Scope clash** flags a contradiction between user and project instructions during a default scan.
+- **Duplicate** includes matching rules with different numeric values.
+- **Name collision** means two skills share a normalized name.
+- **Trigger overlap** means two skill descriptions share enough words to reach a cosine similarity of 0.75 using sets of words.
+
+This early version compares separate files. It can miss paraphrases and flag rules that apply in different contexts. It doesn't determine which instruction takes precedence or predict which skill Claude will run. Explicit paths share one scope.
+
+## Development
+
+Run `npm test` for the synthetic examples, `npm run lint` for ESLint, and `npm run check` for TypeScript.
+
+[MIT license](LICENSE)

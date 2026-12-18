@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.gavel/
+.env*
+*.log
+/SPEC.md
+*.tgz

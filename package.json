@@ -1,0 +1,46 @@
+{
+  "name": "@chgns/gavel",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "description": "Compare Markdown instructions across Claude Code and AGENTS.md files.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "gavel": "dist/cli.js"
+  },
+  "scripts": {
+    "scan": "node dist/cli.js scan",
+    "watch": "node dist/cli.js watch",
+    "prepack": "npm run build",
+    "review": "node dist/cli.js review",
+    "undo": "node dist/cli.js undo",
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src test"
+  },
+  "dependencies": {
+    "mdast-util-to-string": "^4.0.0",
+    "remark-frontmatter": "^5.0.0",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

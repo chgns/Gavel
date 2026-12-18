@@ -1,0 +1,3 @@
+# Formatting
+
+- Never use tabs.
