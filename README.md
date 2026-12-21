@@ -1,8 +1,12 @@
 # Gavel
 
+![Gavel, the instruction auditor: a gavel beside CLAUDE.md and AGENTS.md, with the tagline “Order in the repo.”](docs/assets/gavel-banner.gif)
+
+[View the static banner](docs/assets/gavel-banner-still.png)
+
 Gavel compares Markdown instructions across files. Run `scan` for a read-only report or `review` to work through the results in your terminal. Both run offline.
 
-## Try it locally
+## Quick start
 
 Use Node.js 24 or later. Run these commands from the repository root.
 
