@@ -5,6 +5,7 @@ import { collect } from "./trees.js";
 import { scan } from "./scan.js";
 import { discover, parseSource } from "./read.js";
 import { watch } from "./watch.js";
+import { exportWorkflow, importWorkflow } from "./migrate.js";
 import { installSkills } from "./skills.js";
 import { confidence, advice } from "./review.js";
 import {
@@ -25,6 +26,8 @@ gavel review [paths...]
 gavel watch [paths...] [--bell]
 gavel install-skills claude|codex|both
 gavel undo
+gavel export <bundle.json> [--include project,user,hooks,commands] [--since all|7d|30d|90d]
+gavel import <bundle.json> [--scope project|user] [--apply]
 
 Scan, watch and review options:
   --project-only    Skip the user configuration directory
@@ -50,10 +53,21 @@ async function main() {
       "project-only": { type: "boolean" },
       "exclude-synced": { type: "boolean" },
       "no-parents": { type: "boolean" },
+      include: { type: "string" },
+      since: { type: "string" },
+      scope: { type: "string" },
+      apply: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
   if (!action || v.help) return console.log(usage);
+  const migrationFlags = ["include", "since", "scope", "apply"];
+  if (action === "export" || action === "import") {
+    const allowed = action === "export" ? ["include", "since"] : ["scope", "apply"];
+    if (paths.length !== 1 || Object.keys(v).some(key => !allowed.includes(key))) throw Error(usage);
+    return action === "export" ? exportWorkflow(paths[0], v) : importWorkflow(paths[0], v);
+  }
+  if (Object.keys(v).some(key => migrationFlags.includes(key))) throw Error(usage);
   if (
     action === "install-skills" &&
     paths.length === 1 &&

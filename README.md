@@ -121,3 +121,44 @@ This early version compares separate files. It can miss paraphrases and flag rul
 Run `npm test` for the synthetic examples, `npm run lint` for ESLint, and `npm run check` for TypeScript.
 
 [MIT license](LICENSE)
+
+### Move a Claude Code workflow to Codex (preview)
+
+From the source project's root:
+
+```sh
+gavel export /path/outside/your/repo/workflow.json
+```
+
+In a terminal, pick project rules, personal rules, hook-review items, and
+slash-command-review items. Choose all dates or files modified in the last
+7, 30, or 90 days. This uses file modification time, not chat or command
+history. For automation use `--include project,user,hooks,commands` and
+`--since all|7d|30d|90d`.
+
+If personal `~/.claude/CLAUDE.md` is a symlink, the interactive picker shows
+its target and asks before reading it (default No). Automated exports and
+exports with `--include` skip the link. Broken links and links through other
+symlinks are skipped. Other selected items still export.
+
+The pilot looks at root `CLAUDE.md`, project `.claude/CLAUDE.md`, and,
+if selected, `~/.claude/CLAUDE.md`. It doesn't walk nested projects or expand
+Markdown includes. Hook and command options only list local settings files and
+top-level slash-command files to review; no config values, command bodies,
+scripts, or secrets from those files are transferred. Select personal rules
+to include personal checklist items. Rule text itself may be private: keep
+the bundle outside Git and inspect it before sharing.
+
+From the destination project's root:
+
+```sh
+gavel import /path/outside/your/repo/workflow.json
+gavel import /path/outside/your/repo/workflow.json --apply
+```
+
+The first command previews the candidate and writes nothing. Review inherited
+Claude-specific wording before enabling it in Codex. The second command
+creates a new `AGENTS.md` only; if one already exists, merge the preview by
+hand. For personal rules, add `--scope user` to preview and apply to the
+already existing Codex home directory instead. Gavel never enables imported
+hooks or slash commands. This does not update ChatGPT Projects or custom GPTs.
