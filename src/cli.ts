@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
-import { discover } from "./read.js";
+import { collect } from "./trees.js";
+import { scan } from "./scan.js";
+import { discover, parseSource } from "./read.js";
 import { watch } from "./watch.js";
 import { installSkills } from "./skills.js";
 import { confidence, advice } from "./review.js";
@@ -15,6 +17,10 @@ import {
   clean,
 } from "./review.js";
 const usage = `gavel scan [paths...] [--json | --expand]
+gavel scan [-f | -i | -a dir dir ...] [--inventory] [--exclude glob] [--explain path]
+  -f, --full        Search mounted local drives
+  -i, --isolated    Search only this tree
+  -a, --compare     Show project differences
 gavel review [paths...]
 gavel watch [paths...] [--bell]
 gavel install-skills claude|codex|both
@@ -32,6 +38,12 @@ async function main() {
   } = parseArgs({
     allowPositionals: true,
     options: {
+      full: { type: "boolean", short: "f" },
+      isolated: { type: "boolean", short: "i" },
+      compare: { type: "boolean", short: "a" },
+      inventory: { type: "boolean" },
+      exclude: { type: "string", multiple: true },
+      explain: { type: "string" },
       json: { type: "boolean" },
       bell: { type: "boolean" },
       expand: { type: "boolean" },
@@ -57,6 +69,36 @@ async function main() {
     (paths.length && (v["project-only"] || v["no-parents"]))
   )
     throw Error(usage);
+  if (v.full || v.isolated || v.compare || v.inventory || v.exclude || v.explain !== undefined) {
+    if (action !== "scan") throw Error(usage);
+    const result = collect(paths, v, parseSource);
+    const signatures = result.projects.map(({ entries }) =>
+      new Set(entries.map(entry => JSON.stringify([entry.field, entry.text]))));
+    const projects = result.projects.map(({ root, files, entries }) => {
+      if (v.inventory) return { root, files };
+      if (!v.compare) return { root, files, candidates: scan(entries) };
+      const differences = entries.filter(entry =>
+        signatures.some(set => !set.has(JSON.stringify([entry.field, entry.text]))));
+      return { root, files, differences };
+    });
+    if (v.json) return console.log(JSON.stringify({ ...result, projects }, null, 2));
+    if (result.target) console.log("Target", result.target);
+    for (const pattern of result.exclusions) console.log("Exclude", pattern);
+    for (const project of projects) {
+      console.log("Project or drive", project.root);
+      for (const file of project.files) console.log(file.file, file.status ?? "found");
+      if ("differences" in project && project.differences) {
+        console.log("Project differences", project.differences.length);
+        for (const e of project.differences) console.log(e.file + ":" + e.line, e.field, e.text);
+      }
+      if ("candidates" in project && project.candidates) {
+        console.log("Candidates across discovered files, regardless of scope", project.candidates.length);
+        for (const f of project.candidates) console.log(f.type + "\n" + describe(f));
+      }
+    }
+    for (const item of result.skipped) console.log("Skipped", item.path, item.reason);
+    return;
+  }
   const find = () =>
     discover(paths, undefined, undefined, {
       projectOnly: v["project-only"],

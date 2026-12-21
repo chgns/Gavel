@@ -52,6 +52,25 @@ Run `gavel install-skills both` once for the current user, or replace `both` wit
 
 You can also ask your agent to run Gavel in the current project. The skills skip synced skills by default. They read the JSON report, so matching text and file paths enter the agent's context. Use a local terminal for private material. Chat decisions stay in the conversation. Use the terminal review command to apply edits or remember decisions.
 
+## Inspect instruction coverage
+
+Choose one discovery mode per scan. These commands leave instructions and Gavel state untouched.
+
+```sh
+gavel scan -i --exclude 'vendor' --exclude '**/generated' --inventory
+gavel scan --full --inventory --json
+gavel scan -a ./api ./web ./worker
+gavel scan --explain ./src/index.ts
+```
+
+- `-i` or `--isolated` searches the current tree, including nested projects. It adds no inherited or global files.
+- `-f` or `--full` searches local filesystems using Linux mount information or Windows drive letters through PowerShell. It runs with your current permissions. Network drives, unrecognized filesystem types, symbolic links and junctions are skipped. Windows volumes accessible only through junctions are outside coverage.
+- `-a` or `--compare` lists each project's parsed entries missing from at least one other project. It compares field and text exactly. Check skipped locations before interpreting a missing entry.
+
+Discovery recognizes `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md`, Claude rules and commands, and `SKILL.md` in Claude, Codex and agent skill directories. Gavel respects `CODEX_HOME` and `CLAUDE_CONFIG_DIR`. Coverage lists skips, including `.git`, `.gavel`, `node_modules` and unreadable paths. Each `--exclude` glob matches a basename, root-relative path or absolute path. Matching directories are pruned.
+
+Use `--inventory` to list paths without reading instruction text. Use `--explain` to estimate scope from the target's ancestors and repository boundary. A nonempty Codex override replaces the regular file in the same directory. Inventory leaves override selection unknown because it skips content checks. Conditional rules and skill activation also have unknown scope. Discovery alone can't establish which files a running agent loaded. Candidate matches can span unrelated directories.
+
 ## Choose what to scan
 
 Pass files or directories to limit the scan. Gavel looks for Markdown files inside directories. Add `--json` for structured output.
